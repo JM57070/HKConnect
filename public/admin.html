@@ -14,6 +14,7 @@
   <header class="site-header staff-header">
     <a class="brand" href="admin.html"><span>HK</span>connect <small>ADMINISTRATION</small></a>
     <div class="staff-tools">
+      <a class="btn btn-outline btn-small" href="management.html">Espace gestion</a>
       <button class="btn btn-outline btn-small theme-toggle" id="themeToggle" type="button" aria-label="Activer le thème sombre"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">Thème sombre</span></button>
       <button class="btn btn-outline btn-small" id="adminLogout" type="button">Déconnexion</button>
     </div>
@@ -27,6 +28,33 @@
     <section class="admin-section">
       <div class="section-heading"><div><p class="eyebrow">Comptes</p><h2>Demandes d’accès équipe</h2></div><span class="muted" id="employeeRequestCount"></span></div>
       <div class="admin-list" id="employeeRequests" aria-live="polite"><p class="empty-state">Chargement…</p></div>
+    </section>
+    <section class="admin-section">
+      <div class="section-heading"><div><p class="eyebrow">Comptes</p><h2>Créer un compte</h2></div></div>
+      <p class="muted">Le compte sera activé immédiatement. Transmettez le mot de passe à son titulaire par un canal sûr.</p>
+      <div class="success-box" id="employeeCreateStatus" role="status" hidden></div>
+      <form id="employeeCreateForm" class="new-product-panel new-product-form">
+        <label class="field-label" for="employeeCreateRole">Type de compte</label>
+        <select class="text-input" id="employeeCreateRole" name="role" required>
+          <option value="EMPLOYEE">Employé</option>
+          <option value="RESTAURANT">Restaurateur</option>
+        </select>
+        <label class="field-label" for="employeeCreateFirstName">Prénom</label>
+        <input class="text-input" id="employeeCreateFirstName" name="first_name" maxlength="80" autocomplete="given-name" required>
+        <label class="field-label" for="employeeCreateEmail">Adresse e-mail</label>
+        <input class="text-input" id="employeeCreateEmail" name="email" type="email" maxlength="254" autocomplete="email" required>
+        <label class="field-label" id="employeeCreateTypeLabel" for="employeeCreateType">Fonction</label>
+        <select class="text-input" id="employeeCreateType" name="employee_type" required>
+          <option value="MANAGER">Responsable restaurant</option>
+          <option value="SERVER">Serveur / serveuse</option>
+          <option value="DELIVERY">Livreur / livreuse</option>
+        </select>
+        <label class="field-label" for="employeeCreateRestaurant">Restaurant</label>
+        <select class="text-input" id="employeeCreateRestaurant" name="restaurant_id" required></select>
+        <label class="field-label" for="employeeCreatePassword">Mot de passe initial</label>
+        <input class="text-input" id="employeeCreatePassword" name="password" type="password" minlength="10" maxlength="1024" autocomplete="new-password" required>
+        <button class="btn btn-gold btn-wide" id="employeeCreateSubmit" type="submit">Créer le compte</button>
+      </form>
     </section>
     <section class="admin-section">
       <div class="section-heading"><div><p class="eyebrow">Catalogue</p><h2>Changements de produits</h2></div><span class="muted" id="productRequestCount"></span></div>

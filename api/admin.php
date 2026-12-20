@@ -25,6 +25,7 @@ if ($method === 'GET') {
          WHERE r.status = 'PENDING'
          ORDER BY r.created_at, r.id"
     );
+    $restaurantQuery = $pdo->query('SELECT id, name FROM restaurants ORDER BY name, id');
 
     $productRequests = [];
     foreach ($productQuery->fetchAll() as $request) {
@@ -43,6 +44,10 @@ if ($method === 'GET') {
     }
 
     echo json_encode([
+        'restaurants' => array_map(static fn(array $restaurant): array => [
+            'id' => (int) $restaurant['id'],
+            'name' => (string) $restaurant['name'],
+        ], $restaurantQuery->fetchAll()),
         'employee_requests' => array_map(static fn(array $request): array => [
             'id' => (int) $request['id'],
             'email' => (string) $request['email'],
@@ -67,6 +72,57 @@ if (!is_array($payload)) {
 }
 
 $action = (string) ($payload['action'] ?? '');
+if ($action === 'create-account') {
+    $email = strtolower(trim(is_string($payload['email'] ?? null) ? $payload['email'] : ''));
+    $firstName = trim(is_string($payload['first_name'] ?? null) ? $payload['first_name'] : '');
+    $employeeType = is_string($payload['employee_type'] ?? null) ? $payload['employee_type'] : '';
+    $accountRole = is_string($payload['role'] ?? null) ? $payload['role'] : '';
+    $password = is_string($payload['password'] ?? null) ? $payload['password'] : '';
+    $restaurantId = filter_var($payload['restaurant_id'] ?? null, FILTER_VALIDATE_INT);
+    if (
+        !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 254
+        || $firstName === '' || strlen($firstName) > 80
+        || strlen($password) < 10 || strlen($password) > 1024
+        || !in_array($accountRole, ['RESTAURANT', 'EMPLOYEE'], true)
+        || ($accountRole === 'EMPLOYEE' && !in_array($employeeType, ['MANAGER', 'SERVER', 'DELIVERY'], true))
+        || $restaurantId === false || $restaurantId === null || $restaurantId <= 0
+    ) {
+        auth_json_error(422, 'Vérifiez les informations du compte et choisissez un mot de passe d’au moins 10 caractères.');
+    }
+
+    $restaurantQuery = $pdo->prepare('SELECT id FROM restaurants WHERE id = :id LIMIT 1');
+    $restaurantQuery->execute(['id' => $restaurantId]);
+    if (!$restaurantQuery->fetchColumn()) {
+        auth_json_error(404, 'Restaurant introuvable.');
+    }
+
+    try {
+        $insert = $pdo->prepare(
+            'INSERT INTO auth_users
+                (role, email, password_hash, first_name, restaurant_id, employee_type, is_active)
+             VALUES
+                (:role, :email, :password_hash, :first_name, :restaurant_id, :employee_type, 1)'
+        );
+        $insert->execute([
+            'role' => $accountRole,
+            'email' => $email,
+            'password_hash' => password_hash($password, PASSWORD_DEFAULT),
+            'first_name' => $firstName,
+            'restaurant_id' => (int) $restaurantId,
+            'employee_type' => $accountRole === 'EMPLOYEE' ? $employeeType : null,
+        ]);
+    } catch (PDOException $error) {
+        if ((string) $error->getCode() === '23000') {
+            auth_json_error(409, 'Un compte existe déjà pour cette adresse e-mail.');
+        }
+        error_log('HKconnect employee account creation failed with SQLSTATE ' . (string) $error->getCode());
+        auth_json_error(500, 'Impossible de créer le compte pour le moment.');
+    }
+
+    echo json_encode(['created' => true, 'role' => $accountRole], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 $requestId = filter_var($payload['request_id'] ?? null, FILTER_VALIDATE_INT);
 if ($requestId === false || $requestId === null || $requestId <= 0) {
     auth_json_error(422, 'Identifiant de demande invalide.');

@@ -14,15 +14,20 @@
   <header class="site-header staff-header">
     <a class="brand" href="management.html"><span>HK</span>connect <small>GESTION</small></a>
     <div class="staff-tools">
-      <a class="btn btn-outline btn-small" href="kitchen.html">Commandes cuisine</a>
-      <a class="btn btn-outline btn-small" href="employee-request.html">Demander un compte employé</a>
+      <a class="btn btn-outline btn-small" id="kitchenLink" href="kitchen.html">Commandes cuisine</a>
+      <a class="btn btn-outline btn-small" id="adminSpaceLink" href="admin.html" hidden>Administration</a>
+      <a class="btn btn-outline btn-small" id="employeeRequestLink" href="employee-request.html">Demander un compte employé</a>
       <button class="btn btn-outline btn-small theme-toggle" id="themeToggle" type="button" aria-label="Activer le thème sombre"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">Thème sombre</span></button>
       <button class="btn btn-outline btn-small" id="managementLogout" type="button">Déconnexion</button>
     </div>
   </header>
   <main class="staff-main management-main">
     <section class="section-heading">
-      <div><p class="eyebrow">Espace restaurateur</p><h1>Tableau de bord</h1></div>
+      <div><p class="eyebrow">Gestion du restaurant</p><h1>Tableau de bord</h1></div>
+      <label class="muted" id="managementRestaurantField" hidden>
+        Restaurant
+        <select class="text-input" id="managementRestaurant" aria-label="Restaurant à gérer"></select>
+      </label>
       <span class="muted">Vue d’ensemble et carte du restaurant</span>
     </section>
     <div class="notice-inline error" id="managementError" role="alert" hidden></div>

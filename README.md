@@ -26,6 +26,7 @@ La connexion à la base utilise par défaut `127.0.0.1`, la base `hkconnect` et 
 
 - L’écran général `public/login.html` propose Connexion et Inscription. Les inscriptions publiques créent des comptes client.
 - Les comptes équipe peuvent demander un nouvel accès depuis les espaces de gestion. Un superadministrateur doit approuver la demande avant que le compte soit activé.
+- Le superadministrateur peut aussi créer directement des comptes Employé ou Restaurateur et accéder à la gestion de chaque restaurant.
 - Les changements de prix/disponibilité et les ajouts de produits attendent également une approbation superadministrateur.
 - Les superadministrateurs se provisionnent avec `scripts/create_super_admins.php`. Les adresses sont fournies en arguments et les mots de passe via des variables d’environnement temporaires; voir `docs/authentication.md`.
 

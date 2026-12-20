@@ -1,6 +1,10 @@
 const adminError = document.getElementById('adminError');
 const employeeRequests = document.getElementById('employeeRequests');
 const productRequests = document.getElementById('productRequests');
+const employeeCreateForm = document.getElementById('employeeCreateForm');
+const employeeCreateRole = document.getElementById('employeeCreateRole');
+const employeeCreateType = document.getElementById('employeeCreateType');
+const employeeCreateTypeLabel = document.getElementById('employeeCreateTypeLabel');
 const escapeAdminHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[char]));
@@ -28,6 +32,13 @@ async function adminPost(payload) {
 function showAdminError(message) {
   adminError.textContent = message;
   adminError.hidden = false;
+}
+
+function updateEmployeeTypeField() {
+  const isEmployee = employeeCreateRole.value === 'EMPLOYEE';
+  employeeCreateType.hidden = !isEmployee;
+  employeeCreateType.required = isEmployee;
+  employeeCreateTypeLabel.hidden = !isEmployee;
 }
 
 function renderEmployeeRequest(request) {
@@ -76,6 +87,11 @@ async function loadAdmin() {
     }
 
     const data = await adminRequest('../api/admin.php');
+    const restaurantSelect = document.getElementById('employeeCreateRestaurant');
+    restaurantSelect.innerHTML = data.restaurants.map((restaurant) => `
+      <option value="${restaurant.id}">${escapeAdminHtml(restaurant.name)}</option>
+    `).join('');
+    document.getElementById('employeeCreateSubmit').disabled = data.restaurants.length === 0;
     document.getElementById('employeeRequestCount').textContent = `${data.employee_requests.length} en attente`;
     document.getElementById('productRequestCount').textContent = `${data.product_change_requests.length} en attente`;
     employeeRequests.innerHTML = data.employee_requests.length
@@ -115,6 +131,39 @@ document.querySelector('.admin-main').addEventListener('click', async (event) =>
     button.disabled = false;
   }
 });
+
+employeeCreateForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = document.getElementById('employeeCreateSubmit');
+  const status = document.getElementById('employeeCreateStatus');
+  button.disabled = true;
+  status.hidden = true;
+  adminError.hidden = true;
+
+  try {
+    await adminPost({
+      action: 'create-account',
+      first_name: form.elements.first_name.value.trim(),
+      email: form.elements.email.value.trim(),
+      role: form.elements.role.value,
+      employee_type: form.elements.employee_type.value,
+      restaurant_id: Number(form.elements.restaurant_id.value),
+      password: form.elements.password.value,
+    });
+    form.reset();
+    updateEmployeeTypeField();
+    status.textContent = 'Compte créé et activé. Transmettez les identifiants au titulaire par un canal sûr.';
+    status.hidden = false;
+  } catch (error) {
+    showAdminError(error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+employeeCreateRole.addEventListener('change', updateEmployeeTypeField);
+updateEmployeeTypeField();
 
 document.getElementById('adminLogout').addEventListener('click', async () => {
   try {

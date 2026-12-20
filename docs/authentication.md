@@ -37,11 +37,13 @@ try {
 
 Connectez-vous depuis `public/login.html`. Le script est idempotent et réinitialise les mots de passe des deux adresses à chaque exécution ; ne le relancez que pour une réinitialisation volontaire.
 
-## Demandes d’accès équipe
+## Gestion des comptes équipe
+
+Un superadministrateur peut ouvrir l’espace de gestion depuis l’administration et choisir le restaurant à gérer. Depuis l’administration, il peut aussi créer directement un compte Employé ou Restaurateur associé à un restaurant existant; ces comptes sont activés immédiatement. Aucun courriel automatique n’est envoyé : transmettez le mot de passe initial par un canal sûr. La création de comptes superadministrateur reste réservée au script CLI.
 
 Depuis l’espace de gestion restaurateur ou employé, `public/employee-request.html` permet de demander un compte Responsable restaurant, Serveur/serveuse ou Livreur/livreuse. La demande est associée au compte qui l’a créée; elle stocke uniquement un hash du mot de passe. L’API refuse les demandes sans session autorisée. Aucun compte utilisable n’existe avant l’approbation d’un superadministrateur dans `public/admin.html`.
 
-Après approbation, l’employé peut se connecter, mais les droits métier de ces fonctions restent désactivés tant qu’ils ne sont pas définis. Aucun courriel automatique n’est envoyé. Les API de gestion et de cuisine restent réservées au rôle restaurateur.
+Après approbation, l’employé peut se connecter, mais les droits métier de ces fonctions restent désactivés tant qu’ils ne sont pas définis. Les API de gestion sont accessibles aux restaurateurs pour leur restaurant et aux superadministrateurs après sélection d’un restaurant. L’espace cuisine reste réservé au rôle restaurateur.
 
 ## Changements de produits soumis à validation
 

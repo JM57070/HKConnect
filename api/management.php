@@ -6,7 +6,49 @@ require_once __DIR__ . '/auth_common.php';
 
 header('Content-Type: application/json; charset=utf-8');
 $method = $_SERVER['REQUEST_METHOD'];
-$user = auth_require_role($pdo, 'RESTAURANT');
+$user = auth_require_user($pdo);
+$isSuperAdmin = $user['role'] === 'SUPER_ADMIN';
+if (!$isSuperAdmin && $user['role'] !== 'RESTAURANT') {
+    auth_json_error(403, 'Accès interdit.');
+}
+
+$resolveRestaurantId = static function ($requestedId) use ($pdo): int {
+    $restaurantId = filter_var($requestedId, FILTER_VALIDATE_INT);
+    if ($restaurantId === false || $restaurantId === null || $restaurantId <= 0) {
+        auth_json_error(422, 'Sélectionnez un restaurant valide.');
+    }
+
+    $restaurantQuery = $pdo->prepare('SELECT id FROM restaurants WHERE id = :id LIMIT 1');
+    $restaurantQuery->execute(['id' => $restaurantId]);
+    if (!$restaurantQuery->fetchColumn()) {
+        auth_json_error(404, 'Restaurant introuvable.');
+    }
+
+    return (int) $restaurantId;
+};
+
+if ($method === 'GET' && ($_GET['scope'] ?? '') === 'restaurants') {
+    if (!$isSuperAdmin) {
+        auth_json_error(403, 'Accès interdit.');
+    }
+    $restaurantsQuery = $pdo->query('SELECT id, name FROM restaurants ORDER BY name, id');
+    echo json_encode([
+        'restaurants' => array_map(static fn(array $restaurant): array => [
+            'id' => (int) $restaurant['id'],
+            'name' => (string) $restaurant['name'],
+        ], $restaurantsQuery->fetchAll()),
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+$restaurantId = $isSuperAdmin
+    ? null
+    : $user['restaurant_id'];
+if ($isSuperAdmin && $method === 'GET') {
+    $restaurantId = $resolveRestaurantId($_GET['restaurant_id'] ?? null);
+} elseif (!$isSuperAdmin && $restaurantId === null) {
+    auth_json_error(403, 'Aucun restaurant n’est associé à ce compte.');
+}
 
 if ($method === 'GET') {
     $summary = $pdo->prepare(
@@ -18,7 +60,7 @@ if ($method === 'GET') {
          FROM orders
          WHERE restaurant_id = :restaurant_id"
     );
-    $summary->execute(['restaurant_id' => $user['restaurant_id']]);
+    $summary->execute(['restaurant_id' => $restaurantId]);
     $metrics = $summary->fetch() ?: [];
 
     $productsQuery = $pdo->prepare(
@@ -28,7 +70,7 @@ if ($method === 'GET') {
          WHERE p.restaurant_id = :restaurant_id
          ORDER BY c.sort_order, p.sort_order, p.id'
     );
-    $productsQuery->execute(['restaurant_id' => $user['restaurant_id']]);
+    $productsQuery->execute(['restaurant_id' => $restaurantId]);
 
     $categoriesQuery = $pdo->prepare(
         'SELECT id, name
@@ -36,7 +78,7 @@ if ($method === 'GET') {
          WHERE restaurant_id = :restaurant_id
          ORDER BY sort_order, id'
     );
-    $categoriesQuery->execute(['restaurant_id' => $user['restaurant_id']]);
+    $categoriesQuery->execute(['restaurant_id' => $restaurantId]);
 
     echo json_encode([
         'metrics' => [
@@ -69,6 +111,9 @@ $payload = json_decode(file_get_contents('php://input') ?: '', true);
 if (!is_array($payload)) {
     auth_json_error(400, 'Payload JSON invalide.');
 }
+if ($isSuperAdmin) {
+    $restaurantId = $resolveRestaurantId($payload['restaurant_id'] ?? null);
+}
 
 $action = (string) ($payload['action'] ?? '');
 if ($action === 'propose-product-update') {
@@ -89,7 +134,7 @@ if ($action === 'propose-product-update') {
          WHERE p.id = :id AND p.restaurant_id = :restaurant_id
          LIMIT 1'
     );
-    $exists->execute(['id' => $productId, 'restaurant_id' => $user['restaurant_id']]);
+    $exists->execute(['id' => $productId, 'restaurant_id' => $restaurantId]);
     $product = $exists->fetch();
     if (!$product) {
         auth_json_error(404, 'Produit introuvable.');
@@ -118,7 +163,7 @@ if ($action === 'propose-product-update') {
             (\'UPDATE_PRODUCT\', :restaurant_id, :product_id, :requested_by, :details_json)'
     );
     $insert->execute([
-        'restaurant_id' => $user['restaurant_id'],
+        'restaurant_id' => $restaurantId,
         'product_id' => $productId,
         'requested_by' => $user['id'],
         'details_json' => $details,
@@ -148,7 +193,7 @@ if ($action === 'propose-product-create') {
          WHERE id = :id AND restaurant_id = :restaurant_id
          LIMIT 1'
     );
-    $categoryQuery->execute(['id' => $categoryId, 'restaurant_id' => $user['restaurant_id']]);
+    $categoryQuery->execute(['id' => $categoryId, 'restaurant_id' => $restaurantId]);
     $category = $categoryQuery->fetch();
     if (!$category) {
         auth_json_error(404, 'Catégorie introuvable.');
@@ -168,7 +213,7 @@ if ($action === 'propose-product-create') {
             (\'CREATE_PRODUCT\', :restaurant_id, :requested_by, :details_json)'
     );
     $insert->execute([
-        'restaurant_id' => $user['restaurant_id'],
+        'restaurant_id' => $restaurantId,
         'requested_by' => $user['id'],
         'details_json' => $details,
     ]);
