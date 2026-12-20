@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5ef">
+  <title>Suivre ma commande — HKconnect</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <script src="assets/theme.js" defer></script>
+  <script src="assets/track.js" defer></script>
+</head>
+<body class="staff-page">
+  <header class="site-header">
+    <a class="brand" href="index.html"><span>HK</span>connect</a>
+    <div class="header-actions">
+      <button class="btn btn-outline btn-small theme-toggle" id="themeToggle" type="button" aria-label="Activer le thème sombre"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">Thème sombre</span></button>
+      <a class="btn btn-outline btn-small" href="index.html">← Retour à la carte</a>
+    </div>
+  </header>
+  <main class="track-main">
+    <div class="track-intro"><p class="eyebrow">On s’occupe de tout</p><h1>Suivre ma commande</h1>
+      <p class="muted">Entrez le numéro reçu après validation de votre commande.</p></div>
+    <form class="track-search" id="trackForm">
+      <label class="sr-only" for="orderNumberInput">Numéro de commande</label>
+      <input class="text-input" id="orderNumberInput" name="order_number" maxlength="40" placeholder="Ex. HK-261220-1234" autocomplete="off" required>
+      <button class="btn btn-gold" type="submit">Rechercher</button>
+    </form>
+    <div class="notice-inline" id="trackError" role="alert" hidden></div>
+    <section class="track-result" id="trackResult" aria-live="polite" hidden>
+      <div class="track-card">
+        <div class="track-card-top"><div><p class="eyebrow">Commande</p><h2 id="trackedNumber"></h2></div><span class="status-pill" id="trackedStatus"></span></div>
+        <p id="trackedRestaurant" class="muted"></p>
+        <div class="eta-alert" id="etaAlert" role="status" hidden>
+          <div><strong>Mise à jour de votre heure</strong><p id="etaMessage"></p></div>
+          <button class="btn btn-gold btn-small" id="acknowledgeEta" type="button">J’ai compris</button>
+        </div>
+        <div class="eta-box"><span>Heure estimée</span><strong id="promisedTime">En attente d’acceptation</strong><small id="remainingTime"></small></div>
+        <div class="track-details"><span id="fulfillmentText"></span><span id="trackTotal"></span></div>
+        <h3>Récapitulatif</h3>
+        <ul class="track-items" id="trackedItems"></ul>
+        <small class="muted" id="lastAdjustment"></small>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer"><span>HKconnect · Suivi de commande</span></footer>
+</body>
+</html>

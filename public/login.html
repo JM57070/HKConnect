@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5ef">
+  <title>Connexion — HKconnect</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <script src="assets/theme.js" defer></script>
+  <script src="assets/auth.js" defer></script>
+  <script src="assets/login.js" defer></script>
+</head>
+<body class="staff-page">
+  <header class="site-header">
+    <a class="brand" href="index.html"><span>HK</span>connect</a>
+    <div class="header-actions">
+      <button class="btn btn-outline btn-small theme-toggle" id="themeToggle" type="button" aria-label="Activer le thème sombre"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">Thème sombre</span></button>
+      <a class="btn btn-outline btn-small" href="index.html">← Retour à la carte</a>
+    </div>
+  </header>
+  <main class="auth-main">
+    <section class="auth-card">
+      <p class="eyebrow">Votre espace HKconnect</p>
+      <h1>Connexion</h1>
+      <p class="muted">Connectez-vous à votre espace HKconnect ou créez un compte client.</p>
+      <div class="auth-tabs" role="group" aria-label="Connexion ou inscription">
+        <button class="chip active" type="button" data-auth-mode="login" aria-pressed="true">Connexion</button>
+        <button class="chip" type="button" data-auth-mode="register" aria-pressed="false">Inscription</button>
+      </div>
+      <form id="loginForm">
+        <div id="firstNameField" hidden>
+          <label class="field-label" for="loginFirstName">Votre prénom</label>
+          <input class="text-input" id="loginFirstName" name="first_name" autocomplete="given-name" maxlength="80">
+        </div>
+        <label class="field-label" for="loginEmail">Adresse e-mail</label>
+        <input class="text-input" id="loginEmail" type="email" name="email" autocomplete="email" maxlength="254" required>
+        <label class="field-label" for="loginPassword">Mot de passe</label>
+        <input class="text-input" id="loginPassword" type="password" name="password" autocomplete="current-password" minlength="10" required>
+        <section class="loyalty-consent" id="loyaltyConsent" hidden aria-labelledby="loyaltyHeading">
+          <h2 id="loyaltyHeading">Programme de fidélité</h2>
+          <p>En vous inscrivant, vous rejoignez automatiquement le programme de fidélité pour cumuler des points et les échanger contre vos produits préférés ou des objets collectors.</p>
+          <p class="loyalty-documents">Consulter les CGU :
+            <a href="../assets/documentation/Conditions%20G%C3%A9n%C3%A9rales%20d%27Utilisation%20%E2%80%93%20Programme%20de%20fid%C3%A9lit%C3%A9%20HK%20DONER.pdf" target="_blank" rel="noopener noreferrer">PDF</a>
+            <a href="../assets/documentation/Conditions%20G%C3%A9n%C3%A9rales%20d%27Utilisation%20%E2%80%93%20Programme%20de%20fid%C3%A9lit%C3%A9%20HK%20DONER.docx" target="_blank" rel="noopener noreferrer">DOCX</a>
+          </p>
+          <label class="consent-check" for="loyaltyTermsAccepted">
+            <input id="loyaltyTermsAccepted" name="loyalty_terms_accepted" type="checkbox" required>
+            <span>J’ai pris connaissance et j’accepte les Conditions Générales d’Utilisation du programme de fidélité.</span>
+          </label>
+        </section>
+        <p id="loginError" class="form-error" role="alert"></p>
+        <button class="btn btn-gold btn-wide" id="loginSubmit" type="submit">Connexion</button>
+      </form>
+      <p class="fine-print">L’inscription crée un compte client. Les accès équipe sont demandés depuis les espaces de gestion et soumis à validation.</p>
+    </section>
+  </main>
+  <footer class="site-footer"><span>HKconnect · Espace sécurisé</span></footer>
+</body>
+</html>

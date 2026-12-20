@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5ef">
+  <title>Demande d’accès équipe — HKconnect</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <script src="assets/theme.js" defer></script>
+  <script src="assets/auth.js" defer></script>
+  <script src="assets/employee-request.js" defer></script>
+</head>
+<body class="staff-page">
+  <header class="site-header">
+    <a class="brand" href="index.html"><span>HK</span>connect</a>
+    <div class="header-actions">
+      <button class="btn btn-outline btn-small theme-toggle" id="themeToggle" type="button" aria-label="Activer le thème sombre"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">Thème sombre</span></button>
+      <a class="btn btn-outline btn-small" id="employeeRequestBack" href="management.html">Retour à la gestion</a>
+    </div>
+  </header>
+  <main class="auth-main">
+    <section class="auth-card">
+      <p class="eyebrow">Équipe HK DONER</p>
+      <h1>Demander un compte employé</h1>
+      <p class="muted">Cette demande est réservée aux comptes connectés de l’espace de gestion et doit être approuvée par un superadministrateur.</p>
+      <form id="employeeRequestForm">
+        <label class="field-label" for="employeeFirstName">Prénom</label>
+        <input class="text-input" id="employeeFirstName" name="first_name" autocomplete="given-name" maxlength="80" required>
+        <label class="field-label" for="employeeEmail">Adresse e-mail</label>
+        <input class="text-input" id="employeeEmail" name="email" type="email" autocomplete="email" maxlength="254" required>
+        <label class="field-label" for="employeeType">Fonction demandée</label>
+        <select class="text-input" id="employeeType" name="employee_type" required>
+          <option value="MANAGER">Responsable restaurant</option>
+          <option value="SERVER">Serveur / serveuse</option>
+          <option value="DELIVERY">Livreur / livreuse</option>
+        </select>
+        <label class="field-label" for="employeePassword">Mot de passe</label>
+        <input class="text-input" id="employeePassword" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="1024" required>
+        <p id="employeeRequestError" class="form-error" role="alert"></p>
+        <p id="employeeRequestSuccess" class="success-box" role="status" hidden></p>
+        <button class="btn btn-gold btn-wide" id="employeeRequestSubmit" type="submit">Envoyer la demande</button>
+      </form>
+      <p class="fine-print">Aucun courriel automatique n’est envoyé. Après validation, le nouvel employé pourra se connecter avec l’adresse et le mot de passe choisis.</p>
+    </section>
+  </main>
+  <footer class="site-footer"><span>HKconnect · Demande d’accès équipe</span></footer>
+</body>
+</html>

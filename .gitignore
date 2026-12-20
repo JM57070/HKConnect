@@ -1,0 +1,36 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+/config/db.local.php
+/config/secrets.php
+/secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local data, logs, and backups
+/backups/
+/storage/
+*.log
+*.dump
+*.sqlite
+*.sqlite3
+*.bak
+*.tmp
+
+# Dependencies and generated output
+/vendor/
+/node_modules/
+/coverage/
+/.phpunit.cache/
+/.phpunit.result.cache
+
+# Editor and operating-system files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+~$*

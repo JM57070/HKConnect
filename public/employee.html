@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5ef">
+  <title>Espace équipe — HKconnect</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <script src="assets/theme.js" defer></script>
+  <script src="assets/auth.js" defer></script>
+  <script src="assets/employee.js" defer></script>
+</head>
+<body class="staff-page">
+  <header class="site-header staff-header">
+    <a class="brand" href="index.html"><span>HK</span>connect <small>ÉQUIPE</small></a>
+    <div class="staff-tools">
+      <button class="btn btn-outline btn-small theme-toggle" id="themeToggle" type="button" aria-label="Activer le thème sombre"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">Thème sombre</span></button>
+      <button class="btn btn-outline btn-small" id="employeeLogout" type="button">Déconnexion</button>
+    </div>
+  </header>
+  <main class="staff-main">
+    <section class="auth-card employee-access-card">
+      <p class="eyebrow">Accès approuvé</p>
+      <h1>Bonjour <span id="employeeName">—</span></h1>
+      <p class="muted">Votre compte équipe est actif. Les droits métier du rôle demandé ne sont pas encore configurés. Vous pouvez toutefois demander la création d’un nouveau compte employé; un superadministrateur devra l’approuver.</p>
+      <a class="btn btn-gold btn-wide" href="employee-request.html">Créer une demande de compte employé</a>
+      <p id="employeeError" class="form-error" role="alert"></p>
+    </section>
+  </main>
+  <footer class="site-footer"><span>HKconnect · Espace équipe</span></footer>
+</body>
+</html>

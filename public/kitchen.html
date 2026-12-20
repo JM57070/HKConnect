@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5ef">
+  <title>Gestion du restaurant — HKconnect</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <script src="assets/theme.js" defer></script>
+  <script src="assets/auth.js" defer></script>
+  <script src="assets/kitchen.js" defer></script>
+</head>
+<body class="staff-page">
+  <header class="site-header staff-header">
+    <a class="brand" href="index.html"><span>HK</span>connect <small>GESTION</small></a>
+    <div class="staff-tools"><span class="live-indicator">En direct</span><button class="btn btn-outline btn-small" id="refreshOrders" type="button">Actualiser</button><button class="btn btn-outline btn-small theme-toggle" id="themeToggle" type="button" aria-label="Activer le thème sombre"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">Thème sombre</span></button><button class="btn btn-outline btn-small" id="kitchenLogout" type="button">Déconnexion</button></div>
+  </header>
+  <main class="staff-main">
+    <section class="section-heading">
+      <div><p class="eyebrow">Espace restaurateur</p><h1>Gestion des commandes</h1></div>
+      <span class="muted" id="lastUpdated">Chargement…</span>
+    </section>
+    <div class="notice-inline" id="kitchenNotice" role="status" aria-live="polite" hidden></div>
+    <div class="kitchen-board" id="ordersBoard" aria-live="polite"><p class="empty-state">Chargement des commandes…</p></div>
+  </main>
+  <footer class="site-footer"><span>HKconnect · Gestion du restaurant</span><a href="index.html">Retour à la carte</a></footer>
+</body>
+</html>

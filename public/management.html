@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5ef">
+  <title>Gestion du restaurant — HKconnect</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <script src="assets/theme.js" defer></script>
+  <script src="assets/auth.js" defer></script>
+  <script src="assets/management.js" defer></script>
+</head>
+<body class="staff-page">
+  <header class="site-header staff-header">
+    <a class="brand" href="management.html"><span>HK</span>connect <small>GESTION</small></a>
+    <div class="staff-tools">
+      <a class="btn btn-outline btn-small" href="kitchen.html">Commandes cuisine</a>
+      <a class="btn btn-outline btn-small" href="employee-request.html">Demander un compte employé</a>
+      <button class="btn btn-outline btn-small theme-toggle" id="themeToggle" type="button" aria-label="Activer le thème sombre"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">Thème sombre</span></button>
+      <button class="btn btn-outline btn-small" id="managementLogout" type="button">Déconnexion</button>
+    </div>
+  </header>
+  <main class="staff-main management-main">
+    <section class="section-heading">
+      <div><p class="eyebrow">Espace restaurateur</p><h1>Tableau de bord</h1></div>
+      <span class="muted">Vue d’ensemble et carte du restaurant</span>
+    </section>
+    <div class="notice-inline error" id="managementError" role="alert" hidden></div>
+    <section class="management-metrics" aria-label="Indicateurs">
+      <article><span>Commandes aujourd’hui</span><strong id="metricOrders">—</strong></article>
+      <article><span>Chiffre d’affaires du jour</span><strong id="metricRevenue">—</strong></article>
+      <article><span>Commandes en cours</span><strong id="metricOpenOrders">—</strong></article>
+      <article><span>Clients connus</span><strong id="metricCustomers">—</strong></article>
+    </section>
+    <section class="management-menu">
+      <div class="section-heading"><div><p class="eyebrow">Catalogue</p><h2>Gérer la carte</h2></div><span class="muted" id="managementProductCount"></span></div>
+      <p class="notice-inline">Toute modification du prix ou de la disponibilité, ainsi que tout nouvel ajout, doit être validé par l’administration avant sa mise en ligne.</p>
+      <div class="management-products" id="managementProducts" aria-live="polite"><p class="empty-state">Chargement du menu…</p></div>
+      <section class="new-product-panel">
+        <h3>Proposer un nouveau produit</h3>
+        <form id="newProductForm" class="new-product-form">
+          <label class="field-label" for="newProductName">Nom</label>
+          <input class="text-input" id="newProductName" name="name" maxlength="140" required>
+          <label class="field-label" for="newProductDescription">Description</label>
+          <input class="text-input" id="newProductDescription" name="description" maxlength="255">
+          <label class="field-label" for="newProductCategory">Catégorie</label>
+          <select class="text-input" id="newProductCategory" name="category_id" required></select>
+          <label class="field-label" for="newProductPrice">Prix (€)</label>
+          <input class="text-input" id="newProductPrice" name="price" type="number" min="0" max="9999.99" step="0.01" required>
+          <button class="btn btn-gold btn-wide" id="newProductSubmit" type="submit">Soumettre à l’administration</button>
+        </form>
+      </section>
+    </section>
+  </main>
+  <footer class="site-footer"><span>HKconnect · Gestion du restaurant</span><a href="index.html">Voir la carte client</a></footer>
+</body>
+</html>

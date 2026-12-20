@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5ef">
+  <title>Mon compte — HKconnect</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <script src="assets/theme.js" defer></script>
+  <script src="assets/auth.js" defer></script>
+  <script src="assets/account.js" defer></script>
+</head>
+<body class="staff-page">
+  <header class="site-header account-header">
+    <a class="brand" href="index.html"><span>HK</span>connect <small>MON COMPTE</small></a>
+    <div class="staff-tools">
+      <a class="btn btn-outline btn-small" href="index.html">Commander</a>
+      <button class="btn btn-outline btn-small theme-toggle" id="themeToggle" type="button" aria-label="Activer le thème sombre"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">Thème sombre</span></button>
+      <button class="btn btn-outline btn-small" id="logoutButton" type="button">Déconnexion</button>
+    </div>
+  </header>
+  <main class="staff-main account-main">
+    <section class="section-heading">
+      <div><p class="eyebrow">Bienvenue</p><h1 id="accountName">Mon compte</h1><p class="muted" id="accountEmail"></p></div>
+      <div class="loyalty-card"><span>Commandes associées à votre compte</span><strong id="orderStampCount">0</strong></div>
+    </section>
+    <div class="notice-inline error" id="accountError" role="alert" hidden></div>
+    <section>
+      <div class="section-heading"><div><p class="eyebrow">Vos achats</p><h2>Historique des commandes</h2></div></div>
+      <div class="account-orders" id="customerOrders" aria-live="polite"><p class="empty-state">Chargement de vos commandes…</p></div>
+    </section>
+  </main>
+  <footer class="site-footer"><span>HKconnect · Espace client</span></footer>
+</body>
+</html>

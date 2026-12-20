@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5ef">
+  <meta name="description" content="Commandez chez HK Doner en Click & Collect.">
+  <title>HKconnect — Click & Collect</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <script src="assets/theme.js" defer></script>
+  <script src="assets/auth.js" defer></script>
+  <script src="assets/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="HKconnect accueil"><span>HK</span>connect</a>
+    <nav><a href="#menu">La carte</a><a href="#commande">Mon panier <span class="count-pill" id="cartCount">0</span></a><a id="accountLink" href="login.html">Connexion</a><button class="btn btn-outline btn-small theme-toggle" id="themeToggle" type="button" aria-label="Activer le thème sombre"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">Thème sombre</span></button></nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <img class="hero-image" src="../assets/img/imageAccueil.webp" alt="" fetchpriority="high">
+      <div class="hero-shade"></div>
+      <div class="hero-content">
+        <p class="eyebrow">Bienvenue chez <span id="restaurantName">HK Doner</span></p>
+        <h1>Click <span>&</span> Collect</h1>
+        <p>Vos favoris, préparés avec soin. Commandez en quelques clics et récupérez-les sur place.</p>
+        <a class="btn btn-gold" href="#menu">Découvrir la carte <span aria-hidden="true">↓</span></a>
+        <span class="hero-status" id="menuStatus">Chargement du menu…</span>
+      </div>
+      <div class="hero-stamp"><span>FRAIS</span><strong>&</strong><span>GÉNÉREUX</span></div>
+    </section>
+
+    <section class="promise-strip" aria-label="Nos engagements">
+      <div><span class="promise-icon">✦</span><span>Préparé à la commande</span></div>
+      <div><span class="promise-icon">0%</span><span>Commission</span></div>
+      <div><span class="promise-icon">⌂</span><span>Click & Collect</span></div>
+    </section>
+
+    <section class="content-section" id="menu">
+      <div class="section-heading">
+        <div><p class="eyebrow">Fait pour vous</p><h2>La carte</h2></div>
+        <span class="muted">Choisissez, personnalisez, savourez.</span>
+      </div>
+      <div class="category-bar" id="catBar" aria-label="Catégories du menu"></div>
+      <div class="menu-grid" id="menuGrid" aria-live="polite">
+        <p class="empty-state">Chargement du menu…</p>
+      </div>
+    </section>
+
+    <section class="content-section order-section" id="commande">
+      <div class="section-heading">
+        <div><p class="eyebrow">Plus qu’une étape</p><h2>Votre commande</h2></div>
+      </div>
+      <div class="order-layout">
+        <div class="checkout-panel">
+          <h3>Comment souhaitez-vous récupérer votre commande ?</h3>
+          <div class="fulfillment-options">
+            <label class="fulfillment-option"><input type="radio" name="fulfillment" value="A_EMPORTER" checked><span>À emporter</span></label>
+            <label class="fulfillment-option"><input type="radio" name="fulfillment" value="SUR_PLACE"><span>Sur place</span></label>
+          </div>
+          <label class="field-label" for="customerFirstName">Votre prénom</label>
+          <input class="text-input" id="customerFirstName" name="customer_first_name" autocomplete="given-name" maxlength="80" required placeholder="Ex. Alex">
+          <div class="table-field" id="tableField" hidden>
+            <label class="field-label" for="tableCode">Votre table</label>
+            <select class="text-input" id="tableCode" name="table_code">
+              <option value="">Choisir une table</option>
+              <option value="T03">Table n°3</option>
+              <option value="T07">Table n°7</option>
+              <option value="T12">Table n°12</option>
+            </select>
+            <small class="muted">Les tables disponibles sont vérifiées au moment de la commande.</small>
+          </div>
+          <button class="btn btn-gold btn-wide" id="submitOrderBtn" type="button" disabled>Confirmer la commande</button>
+          <p class="fine-print">Votre commande sera transmise au restaurant. Paiement sur place.</p>
+          <div class="success-box" id="orderSuccess" role="status" hidden></div>
+        </div>
+        <aside class="cart-panel" aria-label="Contenu du panier">
+          <div class="cart-heading"><h3>Votre panier</h3><span class="count-pill"><span id="cartCountAside">0</span> article(s)</span></div>
+          <ul class="cart-items" id="cartItems"><li class="muted cart-empty">Votre panier est vide.</li></ul>
+          <div class="cart-total"><span>Total</span><strong id="cartTotal">0,00 €</strong></div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer"><a class="brand" href="index.html"><span>HK</span>connect</a><span>Click & Collect · <span id="footerRestaurant">HK Doner</span> · <a href="login.html?role=restaurant">Espace restaurateur</a></span></footer>
+  <div class="notice" id="notice" role="status" aria-live="polite" hidden></div>
+
+  <dialog class="product-modal" id="productModal" aria-labelledby="productModalTitle">
+    <div class="modal-heading"><div><p class="eyebrow">Personnalisez votre choix</p><h2 id="productModalTitle"></h2></div>
+      <button class="icon-button" id="closeProductModal" type="button" aria-label="Fermer">×</button></div>
+    <div id="productModalGroups"></div>
+    <div class="modal-bottom"><label for="productQuantity">Quantité</label><input id="productQuantity" class="quantity-input" type="number" min="1" max="50" value="1">
+      <strong id="productModalPrice"></strong><button class="btn btn-gold" id="addProductBtn" type="button">Ajouter au panier</button></div>
+    <p class="form-error" id="productModalError" role="alert"></p>
+  </dialog>
+</body>
+</html>
