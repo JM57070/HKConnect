@@ -331,6 +331,44 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .admin-actions { display: flex; flex: 0 0 auto; gap: 8px; }
 .employee-access-card { max-width: 680px; }
 .employee-access-card h1 { margin-bottom: 12px; }
+.management-shell { background: var(--page); }
+.management-header { position: relative; }
+.management-restaurant-field { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.management-restaurant-field .text-input { min-width: 170px; min-height: 38px; padding: 7px 10px; }
+.management-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); flex: 1; min-height: 0; }
+.management-sidebar { display: flex; flex-direction: column; justify-content: space-between; padding: 22px 14px; border-right: 1px solid var(--line); background: var(--panel); }
+.management-nav { display: grid; gap: 7px; }
+.management-nav button { min-height: 44px; padding: 0 15px; border: 0; border-radius: 8px; background: transparent; color: var(--text); cursor: pointer; font: inherit; font-weight: 700; text-align: left; }
+.management-nav button:hover, .management-nav button.active { background: var(--gold); color: var(--button-text); }
+.management-store-card { display: grid; gap: 10px; padding: 16px; border-radius: 10px; background: var(--accent-soft); color: var(--muted); font-size: 12px; }
+.management-store-card strong { color: var(--status-green-text); font-size: 15px; }
+.management-store-card strong.is-closed { color: var(--status-red-text); }
+.management-shell .management-main { width: 100%; max-width: none; margin: 0; padding: 38px clamp(20px, 3vw, 46px) 60px; }
+.management-section { min-width: 0; }
+.management-section > .section-heading { align-items: center; gap: 20px; }
+.management-section h1 { margin: 0; font-family: var(--heading-font); font-size: clamp(32px, 3.2vw, 46px); }
+.management-order-filters { display: flex; flex-wrap: wrap; gap: 7px; }
+.management-order-filters button { min-height: 38px; padding: 0 13px; border: 1px solid var(--line); border-radius: 99px; background: var(--panel); color: var(--muted); cursor: pointer; font: inherit; font-size: 11px; font-weight: 700; }
+.management-order-filters button.active { border-color: var(--gold); background: var(--gold); color: var(--button-text); }
+.management-order-board { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+.management-order-board .empty-state { grid-column: 1 / -1; }
+.management-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.management-table { width: 100%; border-collapse: collapse; text-align: left; }
+.management-table th, .management-table td { padding: 13px 15px; border-bottom: 1px solid var(--line); font-size: 12px; white-space: nowrap; }
+.management-table th { color: var(--muted); font-weight: 700; }
+.management-table tbody tr:last-child td { border-bottom: 0; }
+.management-settings-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 13px 18px; align-items: center; }
+.management-settings-form > .field-label, .management-settings-form > .text-input, .management-settings-form > .setting-inline, .management-settings-form > .loyalty-product-list, .management-settings-form > .loyalty-suggestions, .management-settings-form > .notice-inline, .management-settings-form > .btn { grid-column: 1 / -1; }
+.management-switch { display: flex; align-items: center; gap: 11px; min-height: 42px; font-weight: 700; }
+.management-switch input { width: 20px; height: 20px; accent-color: var(--gold); }
+.setting-inline { display: flex; align-items: center; gap: 12px; max-width: 320px; }
+.setting-inline .text-input { max-width: 120px; }
+.loyalty-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.loyalty-product-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-height: 220px; overflow-y: auto; padding: 13px; border: 1px solid var(--line); border-radius: 8px; }
+.loyalty-product-option { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; }
+.loyalty-product-option input { accent-color: var(--gold); }
+.loyalty-suggestions { display: flex; flex-wrap: wrap; gap: 8px; }
+.loyalty-suggestions button { min-height: 36px; padding: 0 13px; border: 1px solid var(--line); border-radius: 99px; background: var(--accent-soft); color: var(--text); cursor: pointer; font: inherit; font-size: 11px; font-weight: 700; }
 
 .staff-page { min-height: 100vh; display: flex; flex-direction: column; }
 .staff-header { position: sticky; top: 0; z-index: 2; }
@@ -383,6 +421,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .menu-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .order-layout { grid-template-columns: 1fr; }
   .kitchen-board { grid-template-columns: 1fr; }
+  .management-layout { grid-template-columns: 180px minmax(0, 1fr); }
+  .management-order-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .management-section > .section-heading { align-items: flex-start; flex-direction: column; }
+  .loyalty-product-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hero { min-height: 520px; }
   .hero-image { object-position: 63% center; }
   .hero-shade { background: var(--hero-overlay-mobile); }
@@ -437,6 +479,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .account-order > strong { justify-self: end; }
   .auth-main { padding: 30px 16px; }
   .management-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 20px 0 32px; }
+  .management-layout { grid-template-columns: 1fr; }
+  .management-sidebar { padding: 8px 10px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .management-nav { display: flex; gap: 5px; overflow-x: auto; }
+  .management-nav button { flex: 0 0 auto; min-height: 38px; padding: 0 12px; font-size: 11px; }
+  .management-store-card { display: none; }
+  .management-shell .management-main { padding: 25px 14px 42px; }
+  .management-order-board { grid-template-columns: 1fr; }
+  .management-order-filters { width: 100%; overflow-x: auto; flex-wrap: nowrap; }
+  .management-order-filters button { flex: 0 0 auto; }
+  .management-settings-form { grid-template-columns: 1fr; }
+  .loyalty-product-list { grid-template-columns: 1fr; }
+  .management-table th, .management-table td { padding: 11px; }
   .management-metrics article { padding: 14px; }
   .management-metrics span { font-size: 10px; }
   .management-metrics strong { font-size: 21px; }

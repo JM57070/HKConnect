@@ -297,10 +297,8 @@ try {
 
             if ($cust) {
                 $customerId = (int) $cust['id'];
-                $pdo->prepare('UPDATE customers SET stamp_orders = stamp_orders + 1 WHERE id = :id')
-                    ->execute(['id' => $customerId]);
             } else {
-                $pdo->prepare('INSERT INTO customers (phone_hash, first_name, stamp_orders) VALUES (:hash, :name, 1)')
+                $pdo->prepare('INSERT INTO customers (phone_hash, first_name) VALUES (:hash, :name)')
                     ->execute(['hash' => $phoneHash, 'name' => $firstName]);
                 $customerId = (int) $pdo->lastInsertId();
             }
@@ -313,7 +311,7 @@ try {
     if ($authUser !== null && $authUser['role'] === 'CUSTOMER') {
         $pdo->prepare(
             'UPDATE customers
-             SET first_name = :first_name, stamp_orders = stamp_orders + 1
+             SET first_name = :first_name
              WHERE id = :id'
         )->execute(['first_name' => $firstName, 'id' => $customerId]);
     }

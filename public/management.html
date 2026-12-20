@@ -10,53 +10,153 @@
   <script src="assets/auth.js" defer></script>
   <script src="assets/management.js" defer></script>
 </head>
-<body class="staff-page">
-  <header class="site-header staff-header">
-    <a class="brand" href="management.html"><span>HK</span>connect <small>GESTION</small></a>
+<body class="staff-page management-shell">
+  <header class="site-header staff-header management-header">
+    <a class="brand" href="management.html"><span>HK</span>connect <small>ESPACE GESTION</small></a>
     <div class="staff-tools">
-      <a class="btn btn-outline btn-small" id="kitchenLink" href="kitchen.html">Commandes cuisine</a>
+      <label class="muted management-restaurant-field" id="managementRestaurantField" hidden>
+        Restaurant
+        <select class="text-input" id="managementRestaurant" aria-label="Restaurant à gérer"></select>
+      </label>
       <a class="btn btn-outline btn-small" id="adminSpaceLink" href="admin.html" hidden>Administration</a>
-      <a class="btn btn-outline btn-small" id="employeeRequestLink" href="employee-request.html">Demander un compte employé</a>
       <button class="btn btn-outline btn-small theme-toggle" id="themeToggle" type="button" aria-label="Activer le thème sombre"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">Thème sombre</span></button>
       <button class="btn btn-outline btn-small" id="managementLogout" type="button">Déconnexion</button>
     </div>
   </header>
-  <main class="staff-main management-main">
-    <section class="section-heading">
-      <div><p class="eyebrow">Gestion du restaurant</p><h1>Tableau de bord</h1></div>
-      <label class="muted" id="managementRestaurantField" hidden>
-        Restaurant
-        <select class="text-input" id="managementRestaurant" aria-label="Restaurant à gérer"></select>
-      </label>
-      <span class="muted">Vue d’ensemble et carte du restaurant</span>
-    </section>
-    <div class="notice-inline error" id="managementError" role="alert" hidden></div>
-    <section class="management-metrics" aria-label="Indicateurs">
-      <article><span>Commandes aujourd’hui</span><strong id="metricOrders">—</strong></article>
-      <article><span>Chiffre d’affaires du jour</span><strong id="metricRevenue">—</strong></article>
-      <article><span>Commandes en cours</span><strong id="metricOpenOrders">—</strong></article>
-      <article><span>Clients connus</span><strong id="metricCustomers">—</strong></article>
-    </section>
-    <section class="management-menu">
-      <div class="section-heading"><div><p class="eyebrow">Catalogue</p><h2>Gérer la carte</h2></div><span class="muted" id="managementProductCount"></span></div>
-      <p class="notice-inline">Toute modification du prix ou de la disponibilité, ainsi que tout nouvel ajout, doit être validé par l’administration avant sa mise en ligne.</p>
-      <div class="management-products" id="managementProducts" aria-live="polite"><p class="empty-state">Chargement du menu…</p></div>
-      <section class="new-product-panel">
-        <h3>Proposer un nouveau produit</h3>
-        <form id="newProductForm" class="new-product-form">
-          <label class="field-label" for="newProductName">Nom</label>
-          <input class="text-input" id="newProductName" name="name" maxlength="140" required>
-          <label class="field-label" for="newProductDescription">Description</label>
-          <input class="text-input" id="newProductDescription" name="description" maxlength="255">
-          <label class="field-label" for="newProductCategory">Catégorie</label>
-          <select class="text-input" id="newProductCategory" name="category_id" required></select>
-          <label class="field-label" for="newProductPrice">Prix (€)</label>
-          <input class="text-input" id="newProductPrice" name="price" type="number" min="0" max="9999.99" step="0.01" required>
-          <button class="btn btn-gold btn-wide" id="newProductSubmit" type="submit">Soumettre à l’administration</button>
-        </form>
+  <div class="management-layout">
+    <aside class="management-sidebar" aria-label="Navigation de gestion">
+      <nav class="management-nav">
+        <button type="button" class="active" data-management-tab="orders">Commandes</button>
+        <button type="button" data-management-tab="menu">Carte &amp; produits</button>
+        <button type="button" data-management-tab="loyalty">Fidélité</button>
+        <button type="button" data-management-tab="customers">Clients</button>
+        <button type="button" data-management-tab="statistics">Statistiques</button>
+        <button type="button" data-management-tab="settings">Réglages</button>
+      </nav>
+      <section class="management-store-card">
+        <span>Boutique</span>
+        <strong id="storeStatus">Chargement…</strong>
       </section>
-    </section>
-  </main>
+    </aside>
+    <main class="staff-main management-main">
+      <div class="notice-inline error" id="managementError" role="alert" hidden></div>
+
+      <section class="management-section active" id="management-orders">
+        <div class="section-heading">
+          <div><p class="eyebrow">Commandes en direct</p><h1>Commandes</h1><p class="muted" id="ordersUpdated">Mise à jour automatique</p></div>
+          <div class="management-order-filters">
+            <button type="button" class="active" data-order-mode="">Toutes</button>
+            <button type="button" data-order-mode="A_EMPORTER">Click &amp; Collect</button>
+            <button type="button" data-order-mode="SUR_PLACE">Sur place</button>
+            <button type="button" data-order-mode="LIVRAISON_BIENTOT">Livraison</button>
+          </div>
+        </div>
+        <section class="management-metrics" aria-label="Indicateurs du jour">
+          <article><span>Commandes aujourd’hui</span><strong id="metricOrders">—</strong></article>
+          <article><span>Chiffre d’affaires</span><strong id="metricRevenue">—</strong></article>
+          <article><span>Commission payée</span><strong id="metricCommission">—</strong></article>
+          <article><span>Commandes sans compte</span><strong id="metricGuestOrders">—</strong></article>
+        </section>
+        <div class="kitchen-board management-order-board" id="managementOrders" aria-live="polite">
+          <p class="empty-state">Chargement des commandes…</p>
+        </div>
+      </section>
+
+      <section class="management-section" id="management-menu" hidden>
+        <div class="section-heading"><div><p class="eyebrow">Catalogue</p><h1>Carte &amp; produits</h1></div><span class="muted" id="managementProductCount"></span></div>
+        <p class="notice-inline">Toute modification du prix ou de la disponibilité, ainsi que tout nouvel ajout, doit être validé par l’administration avant sa mise en ligne.</p>
+        <div class="management-products" id="managementProducts" aria-live="polite"><p class="empty-state">Chargement du menu…</p></div>
+        <section class="new-product-panel">
+          <h2>Proposer un nouveau produit</h2>
+          <form id="newProductForm" class="new-product-form">
+            <label class="field-label" for="newProductName">Nom</label>
+            <input class="text-input" id="newProductName" name="name" maxlength="140" required>
+            <label class="field-label" for="newProductDescription">Description</label>
+            <input class="text-input" id="newProductDescription" name="description" maxlength="255">
+            <label class="field-label" for="newProductCategory">Catégorie</label>
+            <select class="text-input" id="newProductCategory" name="category_id" required></select>
+            <label class="field-label" for="newProductPrice">Prix (€)</label>
+            <input class="text-input" id="newProductPrice" name="price" type="number" min="0" max="9999.99" step="0.01" required>
+            <button class="btn btn-gold btn-wide" id="newProductSubmit" type="submit">Soumettre à l’administration</button>
+          </form>
+        </section>
+      </section>
+
+      <section class="management-section" id="management-loyalty" hidden>
+        <div class="section-heading"><div><p class="eyebrow">Programme de fidélité</p><h1>Fidélité</h1></div></div>
+        <p class="muted">Les unités sont créditées à la finalisation des commandes des clients ayant accepté les CGU. Les récompenses sont enregistrées depuis la liste des clients.</p>
+        <div class="management-metrics loyalty-metrics">
+          <article><span>Clients inscrits</span><strong id="loyaltyMembers">0</strong></article>
+          <article><span>Récompenses utilisées</span><strong id="loyaltyRedemptions">0</strong></article>
+          <article><span>Récompense</span><strong id="loyaltyRewardSummary">À définir</strong></article>
+        </div>
+        <section class="new-product-panel">
+          <form id="loyaltyForm" class="management-settings-form">
+            <label class="management-switch"><input id="loyaltyEnabled" type="checkbox"><span>Programme actif</span></label>
+            <label class="field-label" for="loyaltyBasis">Règle de déclenchement</label>
+            <select class="text-input" id="loyaltyBasis" name="earning_basis">
+              <option value="ORDER">Par commande</option>
+              <option value="ITEM">Par article éligible</option>
+            </select>
+            <label class="field-label" for="loyaltyThreshold">Seuil avant récompense</label>
+            <div class="setting-inline"><input class="text-input" id="loyaltyThreshold" name="threshold" type="number" min="1" max="100" value="5" required><span id="loyaltyThresholdUnit">commandes</span></div>
+            <div id="loyaltyEligibleProducts" class="loyalty-product-list" hidden></div>
+            <label class="field-label" for="loyaltyReward">Récompense au palier</label>
+            <input class="text-input" id="loyaltyReward" name="reward_label" maxlength="140" placeholder="À définir">
+            <div class="loyalty-suggestions" aria-label="Suggestions de récompense">
+              <button type="button" data-reward="Boisson offerte">Boisson offerte</button>
+              <button type="button" data-reward="Frites offertes">Frites</button>
+              <button type="button" data-reward="Réduction de 10 %">−10 %</button>
+            </div>
+            <p class="notice-inline" id="loyaltyNotice">Le programme restera désactivé tant qu’une récompense n’aura pas été définie.</p>
+            <button class="btn btn-gold btn-wide" id="loyaltySave" type="submit">Enregistrer les règles</button>
+          </form>
+        </section>
+      </section>
+
+      <section class="management-section" id="management-customers" hidden>
+        <div class="section-heading"><div><p class="eyebrow">Relation client</p><h1>Clients</h1></div><span class="muted" id="customerCount"></span></div>
+        <div class="management-table-wrap">
+          <table class="management-table">
+            <thead><tr><th>Client</th><th>Compte</th><th>Commandes</th><th>Total dépensé</th><th>Fidélité</th><th>Dernière commande</th></tr></thead>
+            <tbody id="customerRows"><tr><td colspan="6">Chargement des clients…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="management-section" id="management-statistics" hidden>
+        <div class="section-heading"><div><p class="eyebrow">Activité des 7 derniers jours</p><h1>Statistiques</h1></div></div>
+        <div class="management-metrics">
+          <article><span>Commandes</span><strong id="statOrders">—</strong></article>
+          <article><span>Chiffre d’affaires</span><strong id="statRevenue">—</strong></article>
+          <article><span>Commission</span><strong id="statCommission">—</strong></article>
+          <article><span>Clients connus</span><strong id="statCustomers">—</strong></article>
+        </div>
+        <div class="management-table-wrap">
+          <table class="management-table">
+            <thead><tr><th>Jour</th><th>Commandes</th><th>Chiffre d’affaires</th><th>Commission</th></tr></thead>
+            <tbody id="statisticsRows"><tr><td colspan="4">Chargement des statistiques…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="management-section" id="management-settings" hidden>
+        <div class="section-heading"><div><p class="eyebrow">Paramètres de la boutique</p><h1>Réglages</h1></div></div>
+        <section class="new-product-panel">
+          <form id="restaurantSettingsForm" class="management-settings-form">
+            <label class="management-switch"><input id="settingIsOpen" type="checkbox"><span>Boutique ouverte</span></label>
+            <label class="management-switch"><input id="settingDelivery" type="checkbox"><span>Activer la livraison</span></label>
+            <label class="field-label" for="settingClosingTime">Heure de fermeture</label>
+            <input class="text-input" id="settingClosingTime" type="time">
+            <label class="field-label" for="settingPrepMinutes">Délai de préparation par défaut (minutes)</label>
+            <input class="text-input" id="settingPrepMinutes" type="number" min="1" max="240" required>
+            <p class="notice-inline" id="settingsStatus" role="status" hidden></p>
+            <button class="btn btn-gold btn-wide" type="submit">Enregistrer les réglages</button>
+          </form>
+        </section>
+      </section>
+    </main>
+  </div>
   <footer class="site-footer"><span>HKconnect · Gestion du restaurant</span><a href="index.html">Voir la carte client</a></footer>
 </body>
 </html>

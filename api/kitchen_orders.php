@@ -29,7 +29,14 @@ function read_json_body(): array
 }
 
 $method = $_SERVER['REQUEST_METHOD'];
-$user = auth_require_role($pdo, 'RESTAURANT');
+$user = auth_require_user($pdo);
+$isSuperAdmin = $user['role'] === 'SUPER_ADMIN';
+if (!$isSuperAdmin && $user['role'] !== 'RESTAURANT') {
+    json_error(403, 'Accès interdit.');
+}
+if (!$isSuperAdmin && $user['restaurant_id'] === null) {
+    json_error(403, 'Aucun restaurant n’est associé à ce compte.');
+}
 
 if ($method === 'GET') {
     $slug = trim((string) ($_GET['restaurant'] ?? 'hk-doner'));
@@ -57,11 +64,12 @@ if ($method === 'GET') {
     if (!$resto) {
         json_error(404, 'Restaurant introuvable');
     }
-    if ((int) $resto['id'] !== $user['restaurant_id']) {
+    if (!$isSuperAdmin && (int) $resto['id'] !== $user['restaurant_id']) {
         json_error(403, 'Accès interdit à ce restaurant.');
     }
+    $restaurantId = (int) $resto['id'];
 
-    $params = [(int) $resto['id']];
+    $params = [$restaurantId];
     $statusPlaceholders = implode(',', array_fill(0, count($statuses), '?'));
     array_push($params, ...$statuses);
 
@@ -184,6 +192,20 @@ if ($method !== 'POST') {
 auth_require_csrf();
 $action = (string) ($_GET['action'] ?? '');
 $payload = read_json_body();
+$restaurantId = $user['restaurant_id'];
+if ($isSuperAdmin) {
+    $slug = trim(is_string($payload['restaurant_slug'] ?? null) ? $payload['restaurant_slug'] : '');
+    if ($slug === '') {
+        json_error(422, 'Sélectionnez un restaurant.');
+    }
+    $restaurantQuery = $pdo->prepare('SELECT id FROM restaurants WHERE slug = :slug LIMIT 1');
+    $restaurantQuery->execute(['slug' => $slug]);
+    $restaurantId = $restaurantQuery->fetchColumn();
+    if ($restaurantId === false) {
+        json_error(404, 'Restaurant introuvable.');
+    }
+    $restaurantId = (int) $restaurantId;
+}
 $orderId = (int) ($payload['order_id'] ?? 0);
 $actor = 'user:' . $user['id'];
 
@@ -209,13 +231,13 @@ if ($action === 'status') {
     $pdo->beginTransaction();
     try {
         $stmt = $pdo->prepare('
-            SELECT o.id, o.status, o.accepted_at, o.promised_at, o.scheduled_for, r.prep_minutes_default
+            SELECT o.id, o.status, o.customer_id, o.accepted_at, o.promised_at, o.scheduled_for, r.prep_minutes_default
             FROM orders o
             JOIN restaurants r ON r.id = o.restaurant_id
             WHERE o.id = :id AND o.restaurant_id = :restaurant_id
             FOR UPDATE
         ');
-        $stmt->execute(['id' => $orderId, 'restaurant_id' => $user['restaurant_id']]);
+        $stmt->execute(['id' => $orderId, 'restaurant_id' => $restaurantId]);
         $order = $stmt->fetch();
 
         if (!$order) {
@@ -275,6 +297,81 @@ if ($action === 'status') {
             'actor' => $actor,
         ]);
 
+        if ($nextStatus === 'COMPLETED' && $order['customer_id'] !== null) {
+            $memberQuery = $pdo->prepare(
+                'SELECT id FROM auth_users
+                 WHERE customer_id = :customer_id
+                   AND role = \'CUSTOMER\'
+                   AND is_active = 1
+                   AND loyalty_terms_accepted_at IS NOT NULL
+                 LIMIT 1'
+            );
+            $memberQuery->execute(['customer_id' => $order['customer_id']]);
+            if ($memberQuery->fetchColumn()) {
+                $loyaltyQuery = $pdo->prepare(
+                    'SELECT enabled, earning_basis, threshold, reward_label, eligible_product_ids
+                     FROM restaurant_loyalty_settings
+                     WHERE restaurant_id = :restaurant_id
+                     LIMIT 1'
+                );
+                $loyaltyQuery->execute(['restaurant_id' => $restaurantId]);
+                $loyalty = $loyaltyQuery->fetch();
+                if ($loyalty && (bool) $loyalty['enabled'] && trim((string) $loyalty['reward_label']) !== '') {
+                    $basis = (string) $loyalty['earning_basis'];
+                    $units = 0;
+                    if ($basis === 'ORDER') {
+                        $units = 1;
+                    } elseif ($basis === 'ITEM') {
+                        $eligibleProductIds = json_decode((string) $loyalty['eligible_product_ids'], true);
+                        if (!is_array($eligibleProductIds)) {
+                            throw new RuntimeException('Invalid loyalty product selection.');
+                        }
+                        $eligibleProductIds = array_values(array_filter(
+                            array_map('intval', $eligibleProductIds),
+                            static fn(int $id): bool => $id > 0
+                        ));
+                        if ($eligibleProductIds !== []) {
+                            $placeholders = implode(',', array_fill(0, count($eligibleProductIds), '?'));
+                            $unitsQuery = $pdo->prepare(
+                                "SELECT COALESCE(SUM(quantity), 0)
+                                 FROM order_items
+                                 WHERE order_id = ? AND product_id IN ({$placeholders})"
+                            );
+                            $unitsQuery->execute(array_merge([$orderId], $eligibleProductIds));
+                            $units = (int) $unitsQuery->fetchColumn();
+                        }
+                    } else {
+                        throw new RuntimeException('Invalid loyalty earning basis.');
+                    }
+
+                    if ($units > 0) {
+                        $alreadyEarned = $pdo->prepare(
+                            'SELECT id FROM loyalty_transactions
+                             WHERE order_id = :order_id AND transaction_type = \'EARN\'
+                             LIMIT 1'
+                        );
+                        $alreadyEarned->execute(['order_id' => $orderId]);
+                        if (!$alreadyEarned->fetchColumn()) {
+                            $earn = $pdo->prepare(
+                                'INSERT INTO loyalty_transactions
+                                    (restaurant_id, customer_id, order_id, transaction_type, earning_basis, units, reward_label)
+                                 VALUES
+                                    (:restaurant_id, :customer_id, :order_id, \'EARN\', :earning_basis, :units, :reward_label)'
+                            );
+                            $earn->execute([
+                                'restaurant_id' => $restaurantId,
+                                'customer_id' => $order['customer_id'],
+                                'order_id' => $orderId,
+                                'earning_basis' => $basis,
+                                'units' => $units,
+                                'reward_label' => $loyalty['reward_label'],
+                            ]);
+                        }
+                    }
+                }
+            }
+        }
+
         $pdo->commit();
 
         echo json_encode([
@@ -305,7 +402,7 @@ if ($action === 'adjust-time') {
             WHERE id = :id AND restaurant_id = :restaurant_id
             FOR UPDATE
         ');
-        $stmt->execute(['id' => $orderId, 'restaurant_id' => $user['restaurant_id']]);
+        $stmt->execute(['id' => $orderId, 'restaurant_id' => $restaurantId]);
         $order = $stmt->fetch();
 
         if (!$order) {

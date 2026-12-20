@@ -31,10 +31,11 @@ if ($method === 'GET' && ($_GET['scope'] ?? '') === 'restaurants') {
     if (!$isSuperAdmin) {
         auth_json_error(403, 'Accès interdit.');
     }
-    $restaurantsQuery = $pdo->query('SELECT id, name FROM restaurants ORDER BY name, id');
+    $restaurantsQuery = $pdo->query('SELECT id, slug, name FROM restaurants ORDER BY name, id');
     echo json_encode([
         'restaurants' => array_map(static fn(array $restaurant): array => [
             'id' => (int) $restaurant['id'],
+            'slug' => (string) $restaurant['slug'],
             'name' => (string) $restaurant['name'],
         ], $restaurantsQuery->fetchAll()),
     ], JSON_UNESCAPED_UNICODE);
@@ -54,11 +55,15 @@ if ($method === 'GET') {
     $summary = $pdo->prepare(
         "SELECT
             SUM(CASE WHEN DATE(created_at) = CURDATE() THEN 1 ELSE 0 END) AS today_orders,
-            SUM(CASE WHEN DATE(created_at) = CURDATE() AND status <> 'CANCELLED' THEN total_cents ELSE 0 END) AS today_revenue_cents,
-            SUM(CASE WHEN status IN ('PENDING', 'ACCEPTED', 'PREPARING', 'READY') THEN 1 ELSE 0 END) AS open_orders,
-            COUNT(DISTINCT customer_id) AS customers
-         FROM orders
-         WHERE restaurant_id = :restaurant_id"
+            SUM(CASE WHEN DATE(o.created_at) = CURDATE() AND o.status <> 'CANCELLED' THEN o.total_cents ELSE 0 END) AS today_revenue_cents,
+            SUM(CASE WHEN DATE(o.created_at) = CURDATE() AND o.status <> 'CANCELLED' THEN o.commission_cents ELSE 0 END) AS today_commission_cents,
+            SUM(CASE WHEN o.status IN ('PENDING', 'ACCEPTED', 'PREPARING', 'READY') THEN 1 ELSE 0 END) AS open_orders,
+            COUNT(DISTINCT o.customer_id) AS customers,
+            SUM(CASE WHEN o.customer_id IS NULL OR NOT EXISTS (
+                SELECT 1 FROM auth_users u WHERE u.customer_id = o.customer_id AND u.role = 'CUSTOMER'
+            ) THEN 1 ELSE 0 END) AS guest_orders
+         FROM orders o
+         WHERE o.restaurant_id = :restaurant_id"
     );
     $summary->execute(['restaurant_id' => $restaurantId]);
     $metrics = $summary->fetch() ?: [];
@@ -80,12 +85,118 @@ if ($method === 'GET') {
     );
     $categoriesQuery->execute(['restaurant_id' => $restaurantId]);
 
+    $restaurantQuery = $pdo->prepare(
+        'SELECT id, slug, name, is_open, closing_time, prep_minutes_default, delivery_enabled
+         FROM restaurants
+         WHERE id = :restaurant_id
+         LIMIT 1'
+    );
+    $restaurantQuery->execute(['restaurant_id' => $restaurantId]);
+    $restaurant = $restaurantQuery->fetch();
+    if (!$restaurant) {
+        auth_json_error(404, 'Restaurant introuvable.');
+    }
+
+    $loyaltyQuery = $pdo->prepare(
+        'SELECT enabled, earning_basis, threshold, reward_label, eligible_product_ids
+         FROM restaurant_loyalty_settings
+         WHERE restaurant_id = :restaurant_id
+         LIMIT 1'
+    );
+    $loyaltyQuery->execute(['restaurant_id' => $restaurantId]);
+    $loyalty = $loyaltyQuery->fetch();
+    if (!$loyalty) {
+        auth_json_error(500, 'La configuration de fidélité manque. Exécutez scripts/migrate_management.php.');
+    }
+
+    $customerQuery = $pdo->prepare(
+        'SELECT c.id, c.first_name, u.email,
+                COUNT(DISTINCT o.id) AS order_count,
+                COALESCE(SUM(CASE WHEN o.status <> \'CANCELLED\' THEN o.total_cents ELSE 0 END), 0) AS spend_cents,
+                MAX(o.created_at) AS last_order,
+                COALESCE(MAX(loyalty.order_units), 0) AS stamp_orders,
+                COALESCE(MAX(loyalty.item_units), 0) AS stamp_items
+         FROM customers c
+         JOIN orders o ON o.customer_id = c.id AND o.restaurant_id = :restaurant_id
+         LEFT JOIN auth_users u ON u.customer_id = c.id AND u.role = \'CUSTOMER\'
+         LEFT JOIN (
+            SELECT customer_id,
+                   SUM(CASE WHEN earning_basis = \'ORDER\'
+                       THEN CASE WHEN transaction_type = \'EARN\' THEN units ELSE -units END ELSE 0 END) AS order_units,
+                   SUM(CASE WHEN earning_basis = \'ITEM\'
+                       THEN CASE WHEN transaction_type = \'EARN\' THEN units ELSE -units END ELSE 0 END) AS item_units
+            FROM loyalty_transactions
+            WHERE restaurant_id = :loyalty_restaurant_id
+            GROUP BY customer_id
+         ) loyalty ON loyalty.customer_id = c.id
+         GROUP BY c.id, c.first_name, u.email
+         ORDER BY last_order DESC
+         LIMIT 100'
+    );
+    $customerQuery->execute([
+        'restaurant_id' => $restaurantId,
+        'loyalty_restaurant_id' => $restaurantId,
+    ]);
+
+    $memberQuery = $pdo->prepare(
+        'SELECT COUNT(DISTINCT u.id)
+         FROM auth_users u
+         JOIN orders o ON o.customer_id = u.customer_id AND o.restaurant_id = :restaurant_id
+         WHERE u.role = \'CUSTOMER\' AND u.loyalty_terms_accepted_at IS NOT NULL'
+    );
+    $memberQuery->execute(['restaurant_id' => $restaurantId]);
+
+    $redemptionsQuery = $pdo->prepare(
+        'SELECT COUNT(*)
+         FROM loyalty_transactions
+         WHERE restaurant_id = :restaurant_id AND transaction_type = \'REDEEM\''
+    );
+    $redemptionsQuery->execute(['restaurant_id' => $restaurantId]);
+
+    $statsQuery = $pdo->prepare(
+        'SELECT DATE(created_at) AS order_date,
+                COUNT(*) AS order_count,
+                COALESCE(SUM(CASE WHEN status <> \'CANCELLED\' THEN total_cents ELSE 0 END), 0) AS revenue_cents,
+                COALESCE(SUM(CASE WHEN status <> \'CANCELLED\' THEN commission_cents ELSE 0 END), 0) AS commission_cents
+         FROM orders
+         WHERE restaurant_id = :restaurant_id
+           AND created_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+         GROUP BY DATE(created_at)
+         ORDER BY order_date'
+    );
+    $statsQuery->execute(['restaurant_id' => $restaurantId]);
+    $eligibleProducts = json_decode((string) ($loyalty['eligible_product_ids'] ?? '[]'), true);
+    if (!is_array($eligibleProducts)) {
+        error_log('HKconnect loyalty settings contain invalid eligible product IDs.');
+        auth_json_error(500, 'La sélection des produits fidélité est invalide.');
+    }
+
     echo json_encode([
+        'restaurant' => [
+            'id' => (int) $restaurant['id'],
+            'slug' => (string) $restaurant['slug'],
+            'name' => (string) $restaurant['name'],
+            'is_open' => (bool) $restaurant['is_open'],
+            'closing_time' => $restaurant['closing_time'],
+            'prep_minutes_default' => (int) $restaurant['prep_minutes_default'],
+            'delivery_enabled' => (bool) $restaurant['delivery_enabled'],
+        ],
+        'loyalty' => [
+            'enabled' => (bool) $loyalty['enabled'],
+            'earning_basis' => (string) $loyalty['earning_basis'],
+            'threshold' => (int) $loyalty['threshold'],
+            'reward_label' => $loyalty['reward_label'],
+            'eligible_product_ids' => array_map('intval', $eligibleProducts),
+            'members_count' => (int) $memberQuery->fetchColumn(),
+            'redemptions_count' => (int) $redemptionsQuery->fetchColumn(),
+        ],
         'metrics' => [
             'today_orders' => (int) ($metrics['today_orders'] ?? 0),
             'today_revenue_cents' => (int) ($metrics['today_revenue_cents'] ?? 0),
+            'today_commission_cents' => (int) ($metrics['today_commission_cents'] ?? 0),
             'open_orders' => (int) ($metrics['open_orders'] ?? 0),
             'customers' => (int) ($metrics['customers'] ?? 0),
+            'guest_orders' => (int) ($metrics['guest_orders'] ?? 0),
         ],
         'products' => array_map(static fn(array $product): array => [
             'id' => (int) $product['id'],
@@ -98,6 +209,22 @@ if ($method === 'GET') {
             'id' => (int) $category['id'],
             'name' => $category['name'],
         ], $categoriesQuery->fetchAll()),
+        'customers' => array_map(static fn(array $customer): array => [
+            'id' => (int) $customer['id'],
+            'first_name' => (string) $customer['first_name'],
+            'email' => $customer['email'] === null ? null : (string) $customer['email'],
+            'order_count' => (int) $customer['order_count'],
+            'spend_cents' => (int) $customer['spend_cents'],
+            'stamp_orders' => (int) $customer['stamp_orders'],
+            'stamp_items' => (int) $customer['stamp_items'],
+            'last_order' => (string) $customer['last_order'],
+        ], $customerQuery->fetchAll()),
+        'stats' => array_map(static fn(array $day): array => [
+            'date' => (string) $day['order_date'],
+            'orders' => (int) $day['order_count'],
+            'revenue_cents' => (int) $day['revenue_cents'],
+            'commission_cents' => (int) $day['commission_cents'],
+        ], $statsQuery->fetchAll()),
     ], JSON_UNESCAPED_UNICODE);
     exit;
 }
@@ -116,6 +243,203 @@ if ($isSuperAdmin) {
 }
 
 $action = (string) ($payload['action'] ?? '');
+if ($action === 'update-settings') {
+    $isOpen = $payload['is_open'] ?? null;
+    $deliveryEnabled = $payload['delivery_enabled'] ?? null;
+    $closingTime = is_string($payload['closing_time'] ?? null) ? $payload['closing_time'] : '';
+    $prepMinutes = filter_var($payload['prep_minutes_default'] ?? null, FILTER_VALIDATE_INT);
+    if (
+        !is_bool($isOpen) || !is_bool($deliveryEnabled)
+        || ($closingTime !== '' && !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $closingTime))
+        || $prepMinutes === false || $prepMinutes === null || $prepMinutes < 1 || $prepMinutes > 240
+    ) {
+        auth_json_error(422, 'Vérifiez les horaires, le délai de préparation et les options de commande.');
+    }
+
+    $update = $pdo->prepare(
+        'UPDATE restaurants
+         SET is_open = :is_open,
+             delivery_enabled = :delivery_enabled,
+             closing_time = :closing_time,
+             prep_minutes_default = :prep_minutes_default
+         WHERE id = :restaurant_id'
+    );
+    $update->execute([
+        'is_open' => $isOpen ? 1 : 0,
+        'delivery_enabled' => $deliveryEnabled ? 1 : 0,
+        'closing_time' => $closingTime !== '' ? $closingTime : null,
+        'prep_minutes_default' => $prepMinutes,
+        'restaurant_id' => $restaurantId,
+    ]);
+
+    echo json_encode(['saved' => true], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+if ($action === 'save-loyalty') {
+    $enabled = $payload['enabled'] ?? null;
+    $basis = is_string($payload['earning_basis'] ?? null) ? $payload['earning_basis'] : '';
+    $threshold = filter_var($payload['threshold'] ?? null, FILTER_VALIDATE_INT);
+    $rewardLabel = trim(is_string($payload['reward_label'] ?? null) ? $payload['reward_label'] : '');
+    $productIds = $payload['eligible_product_ids'] ?? [];
+    if (
+        !is_bool($enabled) || !in_array($basis, ['ORDER', 'ITEM'], true)
+        || $threshold === false || $threshold === null || $threshold < 1 || $threshold > 100
+        || strlen($rewardLabel) > 140 || !is_array($productIds)
+        || ($enabled && $rewardLabel === '')
+    ) {
+        auth_json_error(422, 'Vérifiez le seuil, la règle de cumul et la récompense.');
+    }
+
+    $eligibleIds = [];
+    foreach ($productIds as $productIdRaw) {
+        $productId = filter_var($productIdRaw, FILTER_VALIDATE_INT);
+        if ($productId === false || $productId === null || $productId <= 0) {
+            auth_json_error(422, 'La sélection des produits fidélité est invalide.');
+        }
+        $eligibleIds[] = (int) $productId;
+    }
+    $eligibleIds = array_values(array_unique($eligibleIds));
+    if ($enabled && $basis === 'ITEM' && $eligibleIds === []) {
+        auth_json_error(422, 'Choisissez au moins un article éligible à la fidélité.');
+    }
+    if ($eligibleIds !== []) {
+        $placeholders = implode(',', array_fill(0, count($eligibleIds), '?'));
+        $eligibleQuery = $pdo->prepare(
+            "SELECT COUNT(*) FROM products
+             WHERE restaurant_id = ? AND id IN ({$placeholders})"
+        );
+        $eligibleQuery->execute(array_merge([$restaurantId], $eligibleIds));
+        if ((int) $eligibleQuery->fetchColumn() !== count($eligibleIds)) {
+            auth_json_error(422, 'Un ou plusieurs articles ne correspondent pas au restaurant sélectionné.');
+        }
+    }
+
+    $save = $pdo->prepare(
+        'INSERT INTO restaurant_loyalty_settings
+            (restaurant_id, enabled, earning_basis, threshold, reward_label, eligible_product_ids)
+         VALUES
+            (:restaurant_id, :enabled, :earning_basis, :threshold, :reward_label, :eligible_product_ids)
+         ON DUPLICATE KEY UPDATE
+            enabled = VALUES(enabled),
+            earning_basis = VALUES(earning_basis),
+            threshold = VALUES(threshold),
+            reward_label = VALUES(reward_label),
+            eligible_product_ids = VALUES(eligible_product_ids)'
+    );
+    $save->execute([
+        'restaurant_id' => $restaurantId,
+        'enabled' => $enabled ? 1 : 0,
+        'earning_basis' => $basis,
+        'threshold' => $threshold,
+        'reward_label' => $rewardLabel !== '' ? $rewardLabel : null,
+        'eligible_product_ids' => json_encode($eligibleIds, JSON_THROW_ON_ERROR),
+    ]);
+
+    echo json_encode(['saved' => true, 'enabled' => $enabled], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+if ($action === 'redeem-loyalty') {
+    $customerId = filter_var($payload['customer_id'] ?? null, FILTER_VALIDATE_INT);
+    if ($customerId === false || $customerId === null || $customerId <= 0) {
+        auth_json_error(422, 'Client invalide.');
+    }
+
+    $pdo->beginTransaction();
+    try {
+        $customerQuery = $pdo->prepare('SELECT id FROM customers WHERE id = :id FOR UPDATE');
+        $customerQuery->execute(['id' => $customerId]);
+        $customer = $customerQuery->fetch();
+        if (!$customer) {
+            $pdo->rollBack();
+            auth_json_error(404, 'Client introuvable.');
+        }
+
+        $memberQuery = $pdo->prepare(
+            'SELECT id FROM auth_users
+             WHERE customer_id = :customer_id
+               AND role = \'CUSTOMER\'
+               AND loyalty_terms_accepted_at IS NOT NULL
+             LIMIT 1'
+        );
+        $memberQuery->execute(['customer_id' => $customerId]);
+        if (!$memberQuery->fetchColumn()) {
+            $pdo->rollBack();
+            auth_json_error(403, 'Ce client n’est pas inscrit au programme de fidélité.');
+        }
+
+        $restaurantOrder = $pdo->prepare(
+            'SELECT id FROM orders
+             WHERE restaurant_id = :restaurant_id AND customer_id = :customer_id
+             LIMIT 1'
+        );
+        $restaurantOrder->execute(['restaurant_id' => $restaurantId, 'customer_id' => $customerId]);
+        if (!$restaurantOrder->fetchColumn()) {
+            $pdo->rollBack();
+            auth_json_error(404, 'Aucune commande de ce client pour ce restaurant.');
+        }
+
+        $settingsQuery = $pdo->prepare(
+            'SELECT enabled, earning_basis, threshold, reward_label
+             FROM restaurant_loyalty_settings
+             WHERE restaurant_id = :restaurant_id
+             FOR UPDATE'
+        );
+        $settingsQuery->execute(['restaurant_id' => $restaurantId]);
+        $settings = $settingsQuery->fetch();
+        if (!$settings || !(bool) $settings['enabled'] || trim((string) $settings['reward_label']) === '') {
+            $pdo->rollBack();
+            auth_json_error(409, 'Le programme ou sa récompense n’est pas configuré.');
+        }
+
+        $basis = (string) $settings['earning_basis'];
+        $balanceQuery = $pdo->prepare(
+            'SELECT COALESCE(SUM(CASE WHEN transaction_type = \'EARN\' THEN units ELSE -units END), 0)
+             FROM loyalty_transactions
+             WHERE restaurant_id = :restaurant_id
+               AND customer_id = :customer_id
+               AND earning_basis = :earning_basis'
+        );
+        $balanceQuery->execute([
+            'restaurant_id' => $restaurantId,
+            'customer_id' => $customerId,
+            'earning_basis' => $basis,
+        ]);
+        $balance = (int) $balanceQuery->fetchColumn();
+        $threshold = (int) $settings['threshold'];
+        if ($balance < $threshold) {
+            $pdo->rollBack();
+            auth_json_error(409, 'Le client n’a pas encore atteint le seuil de fidélité.');
+        }
+
+        $redeem = $pdo->prepare(
+            'INSERT INTO loyalty_transactions
+                (restaurant_id, customer_id, transaction_type, earning_basis, units, reward_label, created_by)
+             VALUES
+                (:restaurant_id, :customer_id, \'REDEEM\', :earning_basis, :units, :reward_label, :created_by)'
+        );
+        $redeem->execute([
+            'restaurant_id' => $restaurantId,
+            'customer_id' => $customerId,
+            'earning_basis' => $basis,
+            'units' => $threshold,
+            'reward_label' => $settings['reward_label'],
+            'created_by' => $user['id'],
+        ]);
+        $pdo->commit();
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        error_log('HKconnect loyalty redemption failed: ' . get_class($error));
+        auth_json_error(500, 'Impossible d’enregistrer la récompense.');
+    }
+
+    echo json_encode(['redeemed' => true, 'reward_label' => $settings['reward_label']], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 if ($action === 'propose-product-update') {
     $productId = filter_var($payload['product_id'] ?? null, FILTER_VALIDATE_INT);
     $priceCents = filter_var($payload['price_cents'] ?? null, FILTER_VALIDATE_INT);

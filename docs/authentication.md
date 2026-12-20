@@ -6,9 +6,10 @@ Depuis la racine du projet, appliquez la migration PHP en ligne de commande :
 
 ```powershell
 php scripts/migrate_auth.php
+php scripts/migrate_management.php
 ```
 
-La migration étend les rôles disponibles et crée les files de demandes d’accès équipe et de changements produits. Elle peut être relancée sans recréer ces tables.
+La première migration étend les rôles disponibles et crée les files de demandes d’accès équipe et de changements produits. La seconde ajoute les paramètres de gestion et de fidélité. Elles peuvent être relancées sans recréer leurs tables.
 
 Les clients peuvent créer un compte depuis `public/login.html`. L’inscription exige l’acceptation des CGU du programme de fidélité et enregistre la date du consentement. Les commandes invitées restent disponibles.
 
@@ -40,6 +41,8 @@ Connectez-vous depuis `public/login.html`. Le script est idempotent et réinitia
 ## Gestion des comptes équipe
 
 Un superadministrateur peut ouvrir l’espace de gestion depuis l’administration et choisir le restaurant à gérer. Depuis l’administration, il peut aussi créer directement un compte Employé ou Restaurateur associé à un restaurant existant; ces comptes sont activés immédiatement. Aucun courriel automatique n’est envoyé : transmettez le mot de passe initial par un canal sûr. La création de comptes superadministrateur reste réservée au script CLI.
+
+L’espace de gestion comprend les commandes en direct, le catalogue, les clients, les statistiques des sept derniers jours, les règles de fidélité et les réglages de la boutique. Une récompense fidélité doit être définie avant l’activation. Les unités sont créditées à la fin d’une commande, uniquement aux clients ayant accepté les CGU; une récompense atteinte est enregistrée par le personnel dans la liste des clients.
 
 Depuis l’espace de gestion restaurateur ou employé, `public/employee-request.html` permet de demander un compte Responsable restaurant, Serveur/serveuse ou Livreur/livreuse. La demande est associée au compte qui l’a créée; elle stocke uniquement un hash du mot de passe. L’API refuse les demandes sans session autorisée. Aucun compte utilisable n’existe avant l’approbation d’un superadministrateur dans `public/admin.html`.
 

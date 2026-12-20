@@ -16,6 +16,7 @@ Application de commande Click & Collect HK DONER avec espace client, gestion du 
 
    ```powershell
    php scripts/migrate_auth.php
+   php scripts/migrate_management.php
    ```
 
 4. Ouvrez `http://localhost/hkconnect/public/index.html`.

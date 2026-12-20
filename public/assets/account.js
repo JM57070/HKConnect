@@ -23,7 +23,13 @@ async function loadAccount() {
   const response = await fetch('../api/customer_orders.php', { credentials: 'same-origin' });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || `Erreur HTTP ${response.status}`);
-  document.getElementById('orderStampCount').textContent = String(data.loyalty?.orders ?? 0);
+  const loyalty = data.loyalty;
+  document.getElementById('orderStampCount').textContent = loyalty?.enabled
+    ? `${loyalty.current_units} / ${loyalty.threshold}`
+    : '—';
+  document.getElementById('loyaltyProgress').textContent = loyalty?.enabled
+    ? `${loyalty.earning_basis === 'ITEM' ? 'articles' : 'commandes'} · récompense : ${loyalty.reward_label}`
+    : 'Programme actuellement inactif';
   const list = document.getElementById('customerOrders');
   list.innerHTML = data.orders.length ? data.orders.map((order) => `
     <article class="account-order">
